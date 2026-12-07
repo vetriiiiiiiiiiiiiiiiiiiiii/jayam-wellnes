@@ -1,5 +1,5 @@
 const Minio = require('minio');
-require('dotenv').config();
+require('./env');
 
 let minioClient = null;
 

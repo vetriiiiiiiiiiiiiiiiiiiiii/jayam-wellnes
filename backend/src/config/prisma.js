@@ -1,4 +1,4 @@
-require("dotenv").config({ quiet: true });
+require("./env");
 const { PrismaClient } = require("@prisma/client");
 const { PrismaPg } = require("@prisma/adapter-pg");
 

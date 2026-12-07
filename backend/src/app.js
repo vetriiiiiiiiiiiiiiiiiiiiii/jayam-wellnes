@@ -1,6 +1,6 @@
+require('./config/env');
 const express = require('express');
 const cors = require('cors');
-const dotenv = require('dotenv');
 const morgan = require('morgan');
 const logger = require('./utils/logger');
 const authRoutes = require('./routes/auth.routes');
@@ -11,7 +11,6 @@ const adminRoutes = require('./routes/admin.routes');
 const cookieParser = require('cookie-parser');
 const passport = require('passport');
 
-dotenv.config();
 
 const app = express();
 const isProduction = process.env.NODE_ENV === 'production';

@@ -1,3 +1,4 @@
+require('./config/env');
 const app = require('./app');
 const logger = require('./utils/logger');
 const connectDb = require('./config/connectDb');
@@ -30,6 +31,11 @@ if (process.env.NODE_ENV === 'production') {
     startAbandonedOrderSweep();
     app.listen(PORT, '0.0.0.0', () => {
       logger.info(`Server is running on port ${PORT} and listening on all interfaces`);
+      // Which settings files were read and which keys are present (never their values)
+      const { loaded } = require('./config/env');
+      const has = (key) => (process.env[key] ? 'set' : 'MISSING');
+      logger.info(`Settings read from: ${loaded.join(', ') || 'no .env file found'}`);
+      logger.info(`Stripe secret key: ${has('STRIPE_SECRET_KEY')} · Stripe webhook secret: ${has('STRIPE_WEBHOOK_SECRET')} · Resend key: ${has('RESEND_API_KEY')} · Google: ${has('GOOGLE_CLIENT_ID')}`);
     });
   } catch (err) {
     logger.error("❌ DATABASE INITIALIZATION FAILED:", err.message);
