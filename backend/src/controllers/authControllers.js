@@ -137,7 +137,8 @@ exports.Me = async (req, res) => {
 // Which sign-in methods are available (the frontend hides Google when it is not set up)
 exports.Providers = (req, res) => {
   const { googleConfigured } = require("../config/passport");
-  res.json({ google: googleConfigured(), googleClientId: process.env.GOOGLE_CLIENT_ID || null });
+  const { publishableKey } = require("../config/env");
+  res.json({ google: googleConfigured(), googleClientId: process.env.GOOGLE_CLIENT_ID || null, stripePublishableKey: publishableKey() });
 };
 
 // ==============================================

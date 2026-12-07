@@ -10,8 +10,14 @@ import { checkDiscount, createOrder } from '../services/api';
 import { FREE_SHIPPING_THRESHOLD, US_STATES, formatPrice, shippingFor } from '../lib/store';
 import usePageMeta from '../lib/usePageMeta';
 
-const publishableKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
-const stripePromise = publishableKey ? loadStripe(publishableKey) : null;
+import { getPublishableKey } from '../lib/stripeKey';
+
+// Stripe loads with the publishable key from the build or, failing that, from the server
+let stripeLoad;
+const loadStripeOnce = () => {
+  if (!stripeLoad) stripeLoad = getPublishableKey().then((key) => (key ? loadStripe(key) : null));
+  return stripeLoad;
+};
 
 const stripeAppearance = {
   theme: 'stripe',
@@ -162,12 +168,13 @@ export default function CheckoutPage() {
     };
     setDetails(nextDetails);
 
-    if (!stripePromise) {
+    setLoading(true);
+    if (!(await loadStripeOnce())) {
+      setLoading(false);
       setErrorMessage('Online payment is not set up yet. Please check back soon or contact us to order.');
       return;
     }
 
-    setLoading(true);
     const result = await createOrder({
       ...nextDetails,
       discountCode: discount?.code,
@@ -215,7 +222,7 @@ export default function CheckoutPage() {
       </header>
       <div className="co-layout">
         {order ? (
-          <Elements stripe={stripePromise} options={{ clientSecret: order.clientSecret, appearance: stripeAppearance }} key={order.clientSecret}>
+          <Elements stripe={loadStripeOnce()} options={{ clientSecret: order.clientSecret, appearance: stripeAppearance }} key={order.clientSecret}>
             <PaymentStep order={order} total={order.total} details={details} onEdit={() => setOrder(null)} />
           </Elements>
         ) : (

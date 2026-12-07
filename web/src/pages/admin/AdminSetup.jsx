@@ -5,8 +5,9 @@ import { useNotice } from './adminBits';
 
 // A checklist of the keys the store needs, read from the server (never shows a secret)
 
-const publishableKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || '';
-const publishableMode = !publishableKey ? null : publishableKey.startsWith('pk_live_') ? 'live' : 'test';
+import { getPublishableKey } from '../../lib/stripeKey';
+
+const builtKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || '';
 
 function Check({ state, title, children }) {
   const Icon = state === 'ok' ? CheckCircle2 : state === 'warn' ? CircleAlert : CircleDashed;
@@ -28,6 +29,9 @@ export default function AdminSetup() {
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
   const [notice, notify] = useNotice();
+  const [publishableKey, setPublishableKey] = useState(builtKey);
+  useEffect(() => { getPublishableKey().then(setPublishableKey); }, []);
+  const publishableMode = !publishableKey ? null : publishableKey.startsWith('pk_live_') ? 'live' : 'test';
 
   useEffect(() => {
     adminApi.setup().then((result) => (result.ok ? setSetup(result.data) : setError(result.message)));
@@ -65,8 +69,8 @@ export default function AdminSetup() {
             {stripe.secretKey && stripe.account?.ok === false && <>Stripe rejected the key: {stripe.account.error}</>}
           </Check>
           <Check state={publishableKey ? (modesMatch ? 'ok' : 'warn') : 'todo'} title="Publishable key">
-            {!publishableKey && <>Add <Key>VITE_STRIPE_PUBLISHABLE_KEY</Key> to <Key>web/.env.local</Key>, then rebuild the site.</>}
-            {publishableKey && modesMatch && <>Set ({publishableMode} mode).</>}
+            {!publishableKey && <>Add <Key>STRIPE_PUBLISHABLE_KEY</Key> to <Key>backend/.env</Key> (or <Key>VITE_STRIPE_PUBLISHABLE_KEY</Key> to <Key>web/.env.local</Key>), then restart the API.</>}
+            {publishableKey && modesMatch && <>Set ({publishableMode} mode){builtKey ? ', built into the site' : ', read from the server'}.</>}
             {publishableKey && !modesMatch && <>This is a {publishableMode} key but the secret key is {stripe.mode}. Use keys from the same mode.</>}
           </Check>
           <Check state={stripe.webhookSecret ? 'ok' : 'todo'} title="Webhook">

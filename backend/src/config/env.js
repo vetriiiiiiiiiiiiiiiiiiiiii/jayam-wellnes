@@ -23,4 +23,23 @@ if (backendFile !== startFile && fs.existsSync(backendFile)) {
   loaded.push(backendFile);
 }
 
-module.exports = { loaded };
+// The Stripe publishable key is public and is also needed by the website. If it was only put
+// in the website's settings file, pick it up from there so the server can hand it to the site.
+for (const name of ['.env.local', '.env.production', '.env']) {
+  if (process.env.STRIPE_PUBLISHABLE_KEY) break;
+  const file = path.resolve(__dirname, '..', '..', '..', 'web', name);
+  if (!fs.existsSync(file)) continue;
+  const value = dotenv.parse(fs.readFileSync(file)).VITE_STRIPE_PUBLISHABLE_KEY;
+  if (value) {
+    process.env.STRIPE_PUBLISHABLE_KEY = value;
+    loaded.push(`${file} (Stripe publishable key only)`);
+  }
+}
+
+// Only a real publishable key (pk_…) is ever sent to browsers
+const publishableKey = () => {
+  const key = String(process.env.STRIPE_PUBLISHABLE_KEY || process.env.VITE_STRIPE_PUBLISHABLE_KEY || '').trim();
+  return key.startsWith('pk_') ? key : null;
+};
+
+module.exports = { loaded, publishableKey };
