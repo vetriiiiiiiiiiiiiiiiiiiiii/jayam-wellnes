@@ -28,12 +28,23 @@ app.use((req, res, next) => {
   next();
 });
 
+// The site's own addresses, each with and without "www.", so both forms of the domain work
+const withWww = (url) => {
+  try {
+    const { protocol, host } = new URL(url);
+    const bare = host.replace(/^www\./, '');
+    return [`${protocol}//${bare}`, `${protocol}//www.${bare}`];
+  } catch {
+    return [];
+  }
+};
+const allowedOrigins = [
+  ...[process.env.FRONTEND_URL, process.env.CLIENT_URL].filter(Boolean).flatMap(withWww),
+  ...(isProduction ? [] : ['http://localhost:5173', 'http://127.0.0.1:5173']),
+];
+
 app.use(cors({
-  origin: [
-    process.env.FRONTEND_URL,
-    process.env.CLIENT_URL,
-    ...(isProduction ? [] : ['http://localhost:5173', 'http://127.0.0.1:5173']),
-  ].filter(Boolean),
+  origin: [...new Set(allowedOrigins)],
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
 }));
